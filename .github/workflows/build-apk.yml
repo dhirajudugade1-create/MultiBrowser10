@@ -28,26 +28,58 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          accept-android-sdk-licenses: true
 
       - name: Install Android SDK packages
         run: |
+          yes | sdkmanager --licenses
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract project
-        run: unzip MultiBrowser10_Android_Build.zip -d extracted
+        run: unzip -o MultiBrowser10_Android_Build.zip -d extracted
 
-      - name: Fix Java target
+      - name: Fix Java and Kotlin target
+        working-directory: extracted/mb10src
         run: |
-          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' extracted/mb10src/app/build.gradle
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'com.example.multibrowser10'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.example.multibrowser2'
+                  minSdk 26
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.webkit:webkit:1.9.0'
+          }
+          EOF
 
       - name: Build APK
-        run: cd extracted/mb10src && gradle :app:assembleDebug
+        working-directory: extracted/mb10src
+        run: gradle :app:assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MultiBrowser10-APK
-          path: extracted/mb10src/app/build/outputs/apk/debug/*.apk
+          path: extracted/mb10src/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
