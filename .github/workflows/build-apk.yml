@@ -38,6 +38,10 @@ jobs:
       - name: Extract project
         run: unzip MultiBrowser10_Android_Build.zip -d extracted
 
+      - name: Fix Java target
+        run: |
+          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' extracted/mb10src/app/build.gradle
+
       - name: Build APK
         run: cd extracted/mb10src && gradle :app:assembleDebug
 
